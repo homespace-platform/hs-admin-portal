@@ -12,6 +12,7 @@ const labels: Record<string, string> = {
   LISTING: "Tin đăng",
   APPOINTMENT: "Lịch xem nhà",
   RENTAL_REQUEST: "Yêu cầu thuê và khiếu nại",
+  PRICE_NEGOTIATION: "Đề xuất giá",
   CONTRACT: "Hợp đồng và ký số",
   PAYMENT: "Thanh toán và hóa đơn",
   CHAT: "Tin nhắn",

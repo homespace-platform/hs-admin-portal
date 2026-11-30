@@ -19,7 +19,6 @@ import {
   AlertTriangle,
   Newspaper,
   BarChart3,
-  BrainCircuit,
   FileText,
   FileCode,
   BookOpen,
@@ -92,7 +91,6 @@ const MENU_ITEMS: MenuItem[] = [
     children: [
       { title: "Thống kê số liệu", path: "/analytics/statistics", icon: BarChart3 },
       { title: "Gợi ý giá thuê", path: "/analytics/price-model", icon: Gauge },
-      { title: "Dự báo & AI", path: "/analytics/ai-forecast", icon: BrainCircuit },
     ],
   },
   {

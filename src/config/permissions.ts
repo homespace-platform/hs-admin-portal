@@ -99,6 +99,7 @@ export const ROUTE_PERMISSIONS = {
   "/operations/notifications": { permission: PERMISSIONS.NOTIFICATION_BROADCAST },
   "/operations/system-alerts": { permission: PERMISSIONS.INCIDENT_VIEW },
   "/analytics/statistics": { permission: PERMISSIONS.STATISTICS_VIEW },
+  "/analytics/price-model": { permission: PERMISSIONS.STATISTICS_VIEW },
   "/blockchain": { permission: PERMISSIONS.BLOCKCHAIN_VIEW },
 } as const satisfies Record<string, PermissionRule>;
 

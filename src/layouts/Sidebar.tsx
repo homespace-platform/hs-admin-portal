@@ -25,6 +25,7 @@ import {
   BookOpen,
   Files,
   Bell,
+  Gauge,
 } from "lucide-react";
 
 interface SidebarProps {
@@ -90,6 +91,7 @@ const MENU_ITEMS: MenuItem[] = [
     icon: TrendingUp,
     children: [
       { title: "Thống kê số liệu", path: "/analytics/statistics", icon: BarChart3 },
+      { title: "Gợi ý giá thuê", path: "/analytics/price-model", icon: Gauge },
       { title: "Dự báo & AI", path: "/analytics/ai-forecast", icon: BrainCircuit },
     ],
   },

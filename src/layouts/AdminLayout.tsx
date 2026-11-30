@@ -64,6 +64,7 @@ const TRAILS: Record<string, BreadcrumbItem[]> = {
   "/analytics": [{ label: "Thống kê số liệu" }],
   "/analytics/statistics": [{ label: "Thống kê số liệu" }],
   "/analytics/ai-forecast": [{ label: "Dự báo & AI" }],
+  "/analytics/price-model": [{ label: "Gợi ý giá thuê" }],
   "/settings": [{ label: "Cài đặt" }],
   "/kyc": [{ label: "Xác minh danh tính (KYC)" }],
 };

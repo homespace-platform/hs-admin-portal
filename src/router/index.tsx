@@ -34,6 +34,7 @@ import SystemAlertsPage from "@/pages/operations/SystemAlertsPage";
 import BlockchainExplorerPage from "@/pages/blockchain/BlockchainExplorerPage";
 import StatisticsPage from "@/pages/analytics/StatisticsPage";
 import AiForecastPage from "@/pages/analytics/AiForecastPage";
+import PriceModelPage from "@/pages/analytics/PriceModelPage";
 import SettingsRedirect from "@/pages/settings/SettingsPage";
 import KycPage from "@/pages/kyc/KycPage";
 import NotFoundPage from "@/pages/not-found/NotFoundPage";
@@ -143,6 +144,7 @@ export default function AppRouter() {
             element={<Navigate to="/analytics/statistics" replace />}
           />
           <Route path="statistics" element={guard("/analytics/statistics", <StatisticsPage />)} />
+          <Route path="price-model" element={guard("/analytics/price-model", <PriceModelPage />)} />
           <Route path="ai-forecast" element={<AiForecastPage />} />
         </Route>
 

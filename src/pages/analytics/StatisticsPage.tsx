@@ -1,4 +1,8 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import axiosClient from "@/lib/axios-client";
+import type { ApiResponse } from "@/types/api.type";
+import { PERMISSIONS } from "@/config/permissions";
+import { useHasPermission } from "@/hooks/usePermission";
 import { Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -162,6 +166,29 @@ function StatisticFilters({
         </p>
       )}
     </form>
+  );
+}
+
+type NearbyCoverage = { total: number; done: number; waiting: number; failed: number };
+
+// Owner-only nearby scan progress; intentionally unlabeled.
+function NearbyCoverageLine() {
+  const canView = useHasPermission(PERMISSIONS.NEARBY_SCAN_VIEW);
+  const [c, setC] = useState<NearbyCoverage | null>(null);
+  useEffect(() => {
+    if (!canView) return;
+    const controller = new AbortController();
+    axiosClient
+      .get<ApiResponse<{ coverage?: NearbyCoverage }>>("/api/v1/admin/nearby-scans", { signal: controller.signal })
+      .then((r) => { if (r.data.result.coverage?.total !== undefined) setC(r.data.result.coverage); })
+      .catch(() => undefined);
+    return () => controller.abort();
+  }, [canView]);
+  if (!c) return null;
+  return (
+    <p className="text-right text-[10px] text-muted-foreground/50">
+      NB {c.done}/{c.total} · {c.waiting} · {c.failed}
+    </p>
   );
 }
 
@@ -510,6 +537,7 @@ export default function StatisticsPage() {
           </p>
         </>
       )}
+      <NearbyCoverageLine />
     </div>
   );
 }

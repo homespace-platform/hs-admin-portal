@@ -186,8 +186,8 @@ function NearbyCoverageLine() {
   }, [canView]);
   if (!c) return null;
   return (
-    <p className="text-right text-[10px] text-muted-foreground/50">
-      NB {c.done}/{c.total} · {c.waiting} · {c.failed}
+    <p className="text-right text-xs text-muted-foreground">
+      Tiện ích xung quanh: đã quét {c.done}/{c.total} tin · đang chờ {c.waiting} · lỗi {c.failed}
     </p>
   );
 }

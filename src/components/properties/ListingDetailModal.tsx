@@ -23,6 +23,7 @@ import type {
   ListingStatus,
 } from "@/types/listing.type";
 import ListingStatusBadge from "./ListingStatusBadge";
+import ListingAiReviewNotice from "./ListingAiReviewNotice";
 import ListingStatusHistoryTimeline from "./ListingStatusHistoryTimeline";
 import AdminMediaViewer from "./AdminMediaViewer";
 import UserAvatar from "@/components/common/UserAvatar";
@@ -347,6 +348,12 @@ export default function ListingDetailModal({
             </>
           )}
         </div>
+
+        {listing && !loading && listing.status === "PENDING_REVIEW" && data?.aiReview?.current && (
+          <div className="border-t border-border px-6 pt-3">
+            <ListingAiReviewNotice aiReview={data.aiReview} status={listing.status} />
+          </div>
+        )}
 
         {/* Modal Footer Actions */}
         {listing && !loading && (

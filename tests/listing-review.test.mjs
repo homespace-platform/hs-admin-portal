@@ -139,6 +139,7 @@ test(`admin detail uses normal sections and moderation controls${reviewError ? "
     "@/features/auth/useAuth": { useAuth: () => ({ userId: "admin" }) },
     "@/components/properties/ListingModerationDialog": { __esModule: true, default: Dialog },
     "@/components/properties/ListingStatusBadge": { __esModule: true, default: ({ status }) => React.createElement("span", null, status) },
+    "@/components/properties/ListingAiReviewNotice": { __esModule: true, default: () => null },
     "@/components/properties/ListingStatusHistoryTimeline": { __esModule: true, default: () => null },
     "@/components/properties/AdminMediaViewer": { __esModule: true, default: () => null },
     "@/components/common/UserAvatar": { __esModule: true, default: () => null },

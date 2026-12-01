@@ -437,12 +437,26 @@ export type AdminListingDetailResponse = {
   pendingEditId?: string | null;
   pendingEdit?: CreateListingRequest | null;
   pendingAddress?: string | null;
+  /** Missing on older backends: treat undefined as null. */
+  aiReview?: AdminListingAiReview | null;
+};
+
+export type AiReviewVerdict = "APPROVE" | "MANUAL";
+
+export type AdminListingAiReview = {
+  verdict: AiReviewVerdict;
+  reasons: string[];
+  reviewedAt: string;
+  model: string | null;
+  /** false when the listing changed after the review (stale). */
+  current: boolean;
 };
 
 export type AdminListingSummaryResponse = {
   operationalStatus?: ListingStatus;
   protectedRental?: boolean;
   pendingEditId?: string | null;
+  aiReviewVerdict?: AiReviewVerdict | null;
   id: string;
   title: string;
   category: ListingCategory;

@@ -246,6 +246,13 @@ export default function ListingTable({
                 <TableCell>
                   <div className="space-y-1">
                     <ListingStatusBadge status={item.status} />
+                    {item.status === "PENDING_REVIEW" && item.aiReviewVerdict && (
+                      <span className={`ml-1 inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold border ${item.aiReviewVerdict === "MANUAL"
+                        ? "bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300 border-amber-200 dark:border-amber-800"
+                        : "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800"}`}>
+                        {item.aiReviewVerdict === "MANUAL" ? "AI: cần xem" : "AI: ổn"}
+                      </span>
+                    )}
                     {hasReason && (
                       <p className="text-[10px] text-rose-600 dark:text-rose-400 line-clamp-1 max-w-[150px] font-medium" title={item.statusReason || ""}>
                         Lý do: {item.statusReason}

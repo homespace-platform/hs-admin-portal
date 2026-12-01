@@ -35,6 +35,7 @@ import {
   Bath,
 } from "lucide-react";
 import ListingStatusBadge from "@/components/properties/ListingStatusBadge";
+import ListingAiReviewNotice from "@/components/properties/ListingAiReviewNotice";
 import ListingModerationDialog from "@/components/properties/ListingModerationDialog";
 import ListingStatusHistoryTimeline from "@/components/properties/ListingStatusHistoryTimeline";
 import { useStickyTop } from "@/hooks/useStickyTop";
@@ -304,6 +305,7 @@ export default function PropertyViewPage() {
 
   return (
     <div className="space-y-6 max-w-6xl mx-auto pb-16 animate-in fade-in-50 duration-200">
+      <ListingAiReviewNotice aiReview={data.aiReview} status={listing.status} />
       {/* Top Info & Moderation Actions */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="space-y-1">

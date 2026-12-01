@@ -29,10 +29,18 @@ import { Skeleton } from "@/components/ui/skeleton";
 import ListingStatusBadge from "./ListingStatusBadge";
 import type {
   AdminListingSummaryResponse,
+  AiReviewVerdict,
   ListingCategory,
   ListingStatus,
 } from "@/types/listing.type";
 import { CATEGORY_NAMES } from "@/utils/listing-labels";
+
+// Partial so an unknown verdict from a newer backend renders no badge.
+const AI_VERDICT_BADGE: Partial<Record<AiReviewVerdict, { label: string; cls: string }>> = {
+  APPROVE: { label: "AI: ổn", cls: "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800" },
+  MANUAL: { label: "AI: cần xem", cls: "bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300 border-amber-200 dark:border-amber-800" },
+  REJECT: { label: "AI: từ chối", cls: "bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300 border-rose-200 dark:border-rose-800" },
+};
 
 interface ListingTableProps {
   listings: AdminListingSummaryResponse[];
@@ -246,11 +254,9 @@ export default function ListingTable({
                 <TableCell>
                   <div className="space-y-1">
                     <ListingStatusBadge status={item.status} />
-                    {item.status === "PENDING_REVIEW" && item.aiReviewVerdict && (
-                      <span className={`ml-1 inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold border ${item.aiReviewVerdict === "MANUAL"
-                        ? "bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300 border-amber-200 dark:border-amber-800"
-                        : "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800"}`}>
-                        {item.aiReviewVerdict === "MANUAL" ? "AI: cần xem" : "AI: ổn"}
+                    {item.status === "PENDING_REVIEW" && item.aiReviewVerdict && AI_VERDICT_BADGE[item.aiReviewVerdict] && (
+                      <span className={`ml-1 inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold border ${AI_VERDICT_BADGE[item.aiReviewVerdict]?.cls}`}>
+                        {AI_VERDICT_BADGE[item.aiReviewVerdict]?.label}
                       </span>
                     )}
                     {hasReason && (

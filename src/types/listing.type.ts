@@ -441,7 +441,7 @@ export type AdminListingDetailResponse = {
   aiReview?: AdminListingAiReview | null;
 };
 
-export type AiReviewVerdict = "APPROVE" | "MANUAL";
+export type AiReviewVerdict = "APPROVE" | "MANUAL" | "REJECT";
 
 export type AdminListingAiReview = {
   verdict: AiReviewVerdict;

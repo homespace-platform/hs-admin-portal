@@ -31,6 +31,9 @@ export default function ListingAiReviewNotice({ aiReview, status, className }: L
     );
   }
 
+  // REJECT lands as REJECTED (status reason shows); unknown verdicts render nothing.
+  if (aiReview.verdict !== "APPROVE") return null;
+
   return (
     <PolicyNotice
       icon={CheckCircle2}

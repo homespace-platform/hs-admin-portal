@@ -88,7 +88,6 @@ export function hasPermission(
 export const ROUTE_PERMISSIONS = {
   "/dashboard": { permission: [PERMISSIONS.LISTING_VIEW, PERMISSIONS.USER_VIEW, PERMISSIONS.KYC_VIEW, PERMISSIONS.COMPLAINT_VIEW, PERMISSIONS.INCIDENT_VIEW, PERMISSIONS.PAYMENT_VIEW, PERMISSIONS.CONTRACT_VIEW, PERMISSIONS.STATISTICS_VIEW, PERMISSIONS.SYSTEM_HEALTH_VIEW], mode: "any" },
   "/users": { permission: PERMISSIONS.USER_VIEW },
-  "/users/kyc": { permission: PERMISSIONS.KYC_VIEW },
   "/users/roles": { permission: PERMISSIONS.ROLE_VIEW },
   "/users/permissions": { permission: PERMISSIONS.PERMISSION_VIEW },
   "/properties": { permission: PERMISSIONS.LISTING_VIEW },

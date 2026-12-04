@@ -133,26 +133,6 @@ export interface Integrity {
   checkedAt: string | null;
   message: string | null;
 }
-export interface KycItem {
-  userId: string;
-  status: string;
-  provider: string;
-  createdAt: string | null;
-  expiresAt: string | null;
-  rejectionCategory: string | null;
-}
-export interface KycPage {
-  items: KycItem[];
-  total: number;
-  page: number;
-  size: number;
-}
-export interface KycCount {
-  status: string;
-  provider: string;
-  rejectionCategory: string | null;
-  count: number;
-}
 export interface DeliveryChannel {
   enabled: boolean;
   source: string;

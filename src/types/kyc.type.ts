@@ -54,6 +54,7 @@ export type AdminKycStatus = {
   provider: string | null;
   providerLabel: string | null;
   verifiedAt: string | null;
+  cccd: string | null;
 };
 
 export type ManualKycRequest = {

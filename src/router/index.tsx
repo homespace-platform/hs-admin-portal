@@ -20,7 +20,6 @@ import HiddenPropertiesPage from "@/pages/properties/HiddenPropertiesPage";
 import ViolationPropertiesPage from "@/pages/properties/ViolationPropertiesPage";
 import PropertyViewPage from "@/pages/properties/PropertyViewPage";
 import UsersPage from "@/pages/users/UsersPage";
-import KycQueuePage from "@/pages/users/KycQueuePage";
 import RolesPage from "@/pages/users/RolesPage";
 import PermissionsPage from "@/pages/users/PermissionsPage";
 import ComplaintsPage from "@/pages/operations/ComplaintsPage";
@@ -76,7 +75,6 @@ export default function AppRouter() {
         {/* User Management */}
         <Route path="users">
           <Route index element={guard("/users", <UsersPage />)} />
-          <Route path="kyc" element={guard("/users/kyc", <KycQueuePage />)} />
           <Route path="members" element={<Navigate to="/users" replace />} />
           <Route path="roles" element={guard("/users/roles", <RolesPage />)} />
           <Route path="permissions" element={guard("/users/permissions", <PermissionsPage />)} />

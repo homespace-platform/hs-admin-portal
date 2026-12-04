@@ -54,8 +54,8 @@ test('Raw response parsing preserves money decimals and arrays without changing 
   assert.equal(parsed.result.missing, null);
 });
 
-test('Admin routes require their matching permissions and KYC does not inherit USER_VIEW', () => {
-  for (const [path, permission] of [['/analytics/statistics', 'STATISTICS_VIEW'], ['/blockchain', 'BLOCKCHAIN_VIEW'], ['/users/kyc', 'KYC_VIEW']]) {
+test('Admin routes require their matching permissions and do not inherit USER_VIEW', () => {
+  for (const [path, permission] of [['/analytics/statistics', 'STATISTICS_VIEW'], ['/blockchain', 'BLOCKCHAIN_VIEW']]) {
     const rule = permissions.ruleForPath(path);
     assert.equal(permissions.hasPermission([], rule.permission, rule.mode), false);
     assert.equal(permissions.hasPermission([permission], rule.permission, rule.mode), true);
@@ -216,37 +216,4 @@ test('Paid ETH is visible by default and refreshes without any contract proofs',
   assert.ok(elements(runtime.tree).some(node => typeof node.props.children === 'string' && node.props.children.includes('Bỏ chọn bộ lọc')));
   runtime.unmount();
   assert.equal(timer.size, 0);
-});
-
-test('KYC queue applies the same filters to totals and zero-based pages and opens the selected account only', () => {
-  const runtime = hookRuntime();
-  const paths = [];
-  const stub = () => null;
-  const { default: QueuePage } = load('src/pages/users/KycQueuePage.tsx', {
-    react: runtime.hooks,
-    '@/components/ui/button': { Button: stub },
-    '@/components/users/UserKycPanel': { __esModule: true, default: stub },
-    '@/components/dashboard/ReportDialog': { __esModule: true, default: stub },
-    '@/components/dashboard/DashboardParts': { Empty: stub, MetricCard: stub, PageHeading: stub, QueryFeedback: stub, Section: stub, Status: stub, controlClass: '' },
-    '@/lib/dashboard-report': report,
-    '@/hooks/useDashboardData': { useDashboardData: path => {
-      paths.push(path);
-      return { data: path.includes('/counts') ? [{ status: 'PENDING', count: 2 }] : { items: [{ userId: 'opaque-account-id', status: 'PENDING', provider: 'VNPT' }], total: 41, size: 20 }, refresh: stub };
-    } },
-  }, { FormData: class { constructor(values) { this.values = values; } get(key) { return this.values[key]; } } });
-  const elements = node => Array.isArray(node) ? node.flatMap(elements) : node?.props ? [node, ...elements(node.props.children)] : [];
-  runtime.mount(QueuePage);
-  assert.ok(paths.includes('/api/v1/admin/kyc?page=0&size=20'));
-  elements(runtime.tree).find(node => node.props.children === 'Tiếp').props.onClick();
-  runtime.update();
-  assert.ok(paths.includes('/api/v1/admin/kyc?page=1&size=20'));
-  elements(runtime.tree).find(node => node.type === 'form').props.onSubmit({ preventDefault() {}, currentTarget: { status: 'PENDING', provider: 'VNPT', overdue: 'true' } });
-  runtime.update();
-  assert.ok(paths.includes('/api/v1/admin/kyc?status=PENDING&provider=VNPT&overdue=true&page=0&size=20'));
-  assert.ok(paths.includes('/api/v1/admin/kyc/counts?status=PENDING&provider=VNPT&overdue=true'));
-  assert.equal(elements(runtime.tree).filter(node => node.props.userId).length, 0);
-  elements(runtime.tree).find(node => node.props.children === 'Xem KYC').props.onClick();
-  runtime.update();
-  assert.deepEqual(elements(runtime.tree).filter(node => node.props.userId).map(node => node.props.userId), ['opaque-account-id']);
-  runtime.unmount();
 });

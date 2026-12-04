@@ -22,7 +22,7 @@ import type {
 
 const attention = [
   ["pendingListings", "Tin chờ duyệt", "/properties/pending"],
-  ["pendingKyc", "KYC cần xử lý", "/users/kyc"],
+  ["pendingKyc", "KYC cần xử lý", "/users"],
   ["openComplaints", "Khiếu nại đang mở", "/operations/complaints"],
   ["openIncidents", "Sự cố vận hành", "/operations/system-alerts"],
   ["stuckMoney", "Khoản tiền cần kiểm tra", "#system-health"],
@@ -491,7 +491,6 @@ export default function DashboardPage() {
         <div className="flex flex-wrap gap-3">
           {[
             ["/properties/pending", "Duyệt tin đăng"],
-            ["/users/kyc", "Xác minh danh tính"],
             ["/operations/complaints", "Xử lý khiếu nại"],
             ["/analytics/statistics", "Thống kê"],
             ["/blockchain", "Blockchain"],

@@ -35,6 +35,7 @@ export default function UserKycPanel({ userId }: { userId: string; active?: bool
         : kyc ? <p className={verified ? "text-xs font-semibold text-emerald-600 dark:text-emerald-400" : "text-xs text-muted-foreground"}>
           {verified ? ["Đã xác minh", kyc.providerLabel, formatVerifiedAt(kyc.verifiedAt)].filter(Boolean).join(" · ") : "Chưa xác minh"}
         </p> : null}
+      {kyc?.cccd && <p className="text-xs">Số CCCD: <span className="font-mono font-semibold">{kyc.cccd}</span></p>}
       {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
       {!loading && !kyc && <Button type="button" variant="outline" size="sm" onClick={() => { setLoading(true); setReload((value) => value + 1); }}>Tải lại</Button>}
       {kyc && <Can permission={PERMISSIONS.KYC_MANAGE}>

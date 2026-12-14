@@ -1,7 +1,12 @@
 import axiosClient from "@/lib/axios-client";
 import type { ApiResponse, PageResponse } from "@/types/api.type";
 import type { ComplaintAction, ComplaintCase, ComplaintWorkflowSource } from "@/types/complaint.type";
+export interface AttentionRow { kind:string; reference:string; rentalId:string; contractId?:string; deadline:string }
 export const adminComplaintService = {
+  async attention(page:number) {
+    const response=await axiosClient.get<ApiResponse<AttentionRow[]>>("/api/v1/admin/complaints/attention",{params:{page}});
+    return response.data.result ?? [];
+  },
   async sourcePdf(source: NonNullable<ComplaintWorkflowSource["documents"]>[number]): Promise<Blob> {
     if (source.purpose !== "SIGNED_FINAL" || !source.signingContractId || !source.storageObjectId) {
       throw new Error("Thiếu định danh PDF căn cứ đã ký; vui lòng tải lại hồ sơ.");

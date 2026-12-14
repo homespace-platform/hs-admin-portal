@@ -1,10 +1,10 @@
-export type ComplaintCategory = "DEPOSIT_SETTLEMENT" | "HANDOVER" | "CONDITION" | "REPAIR" | "TERMS" | "TERMINATION" | "SAFETY" | "OTHER";
+export type ComplaintCategory = "DEPOSIT_SETTLEMENT" | "HANDOVER" | "CONDITION" | "REPAIR" | "TERMS" | "TERMINATION" | "SAFETY" | "OTHER" | "PAYMENT";
 export interface ComplaintCase {
   id: string; rentalRequestId: string; contractId?: string; tenantId: string; landlordId: string;
-  category: ComplaintCategory; reason: string; openedBy: string; openedAt: string;
+  paymentId?: string; category: ComplaintCategory; reason: string; openedBy: string; openedAt: string;
   status: "OPEN" | "ESCALATED" | "RESOLVED"; stage: string; revision: number;
   respondBy?: string; responseDueFor?: string; overdue: boolean; assignedTo?: string;
-  outcome?: "RECORD_FINDING" | "REVISE_SETTLEMENT"; decision?: string; proposedBy?: string; proposalReason?: string;
+  outcome?: "RECORD_FINDING" | "LANDLORD_FAVORED" | "TENANT_FAVORED" | "REVISE_SETTLEMENT"; decision?: string; proposedBy?: string; proposalReason?: string;
   adminReviewCount: number; adminReviewLimit: number; finalClosed: boolean;
   sourceVersion?: number; tenantCompleted: boolean; landlordCompleted: boolean; allowedActions: string[];
   events: { revision: number; action: string; actorId: string; actorRole: string; reason: string; metadataJson?: string; occurredAt: string }[];
@@ -13,10 +13,10 @@ export interface ComplaintCase {
 }
 export interface ComplaintAction {
   expectedRevision: number; reason: string; evidenceIds?: string[];
-  outcome?: "RECORD_FINDING"; requestedFrom?: string;
+  outcome?: "RECORD_FINDING" | "LANDLORD_FAVORED" | "TENANT_FAVORED"; requestedFrom?: string;
 }
 export const complaintCategories: Record<ComplaintCategory,string> = {
-  DEPOSIT_SETTLEMENT:"Khấu trừ / quyết toán cọc", HANDOVER:"Bàn giao nhà", CONDITION:"Hiện trạng phòng",
+  PAYMENT:"Thanh toán", DEPOSIT_SETTLEMENT:"Khấu trừ / quyết toán cọc", HANDOVER:"Bàn giao nhà", CONDITION:"Hiện trạng phòng",
   REPAIR:"Sửa chữa", TERMS:"Điều khoản hợp đồng", TERMINATION:"Chấm dứt thuê", SAFETY:"An toàn", OTHER:"Vấn đề khác",
 };
 export const complaintStages: Record<string,string> = {

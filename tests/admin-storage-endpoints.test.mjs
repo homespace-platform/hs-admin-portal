@@ -17,9 +17,11 @@ function storageService(client) {
 
 test("admin views another user's file through the STORAGE_VIEW admin route only", async () => {
   const calls = [];
-  const service = storageService({ get: async (...args) => { calls.push(args); return { data: { result: { url: "https://signed.example/file", expiresAt: "2026-11-18T00:00:00Z" } } }; } });
-  assert.equal(await service.getAdminFileUrl("obj/1"), "https://signed.example/file");
-  assert.deepEqual(calls.map(call => call[0]), ["/api/v1/admin/storage/obj%2F1/download-url"]);
+  const file = new Blob(["proof"], {type:"image/png"});
+  const service = storageService({ get: async (...args) => { calls.push(args); return { data: file }; } });
+  assert.equal(await service.previewEvidence("obj/1"), file);
+  assert.deepEqual(calls.map(call => call[0]), ["/api/v1/admin/storage/obj%2F1/preview"]);
+  assert.equal(calls[0][1].responseType, "blob");
 });
 
 test("own-file helpers keep the normal storage routes", async () => {
@@ -30,7 +32,7 @@ test("own-file helpers keep the normal storage routes", async () => {
 });
 
 test("admin screens never read other users' evidence through /api/v1/storage", () => {
-  for (const file of ["src/pages/operations/PaymentDisputesPanel.tsx", "src/pages/operations/RentalComplaintsPanel.tsx", "src/services/admin-complaint.service.ts"]) {
+  for (const file of ["src/components/common/EvidencePreview.tsx", "src/hooks/useEvidencePreview.tsx", "src/pages/operations/RentalComplaintsPanel.tsx", "src/services/admin-complaint.service.ts"]) {
     const source = fs.readFileSync(new URL("../" + file, import.meta.url), "utf8");
     assert.doesNotMatch(source, /getViewUrl|\/api\/v1\/storage|\/api\/v1\/contracts\/documents/, file);
   }

@@ -75,11 +75,12 @@ const storageService = {
   },
 
   /** Admin view of another user's file (needs STORAGE_VIEW); own files keep getViewUrl. */
-  async getAdminFileUrl(storageId: string): Promise<string> {
-    const response = await axiosClient.get<ApiResponse<StorageUrlResponse>>(
-      `/api/v1/admin/storage/${encodeURIComponent(storageId)}/download-url`,
+  async previewEvidence(storageId: string, signal: AbortSignal): Promise<Blob> {
+    const response = await axiosClient.get<Blob>(
+      `/api/v1/admin/storage/${encodeURIComponent(storageId)}/preview`,
+      { responseType: "blob", signal, timeout: 60000 },
     );
-    return response.data.result.url;
+    return response.data;
   },
 };
 

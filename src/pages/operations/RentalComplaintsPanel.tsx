@@ -1,7 +1,7 @@
+import { useEvidencePreview } from "@/hooks/useEvidencePreview";
 import {useCallback,useEffect,useRef,useState} from "react";
 import {toast} from "sonner";
 import {adminComplaintService as service,type AttentionRow} from "@/services/admin-complaint.service";
-import storageService from "@/services/storage.service";
 import {getApiErrorMessage} from "@/utils/apiError";
 import {useAuth} from "@/features/auth/useAuth";
 import { PERMISSIONS } from "@/config/permissions";
@@ -52,6 +52,7 @@ function AttentionQueue({open}:{open:(id:string)=>Promise<void>}) {
   </details>;
 }
 export default function RentalComplaintsPanel(){
+  const { open: openEvidence, preview } = useEvidencePreview();
   const [outcome,setOutcome]=useState<NonNullable<ComplaintAction["outcome"]>>("RECORD_FINDING");
   const {profile}=useAuth();
   const canResolve=useHasPermission(PERMISSIONS.COMPLAINT_RESOLVE);
@@ -116,16 +117,16 @@ export default function RentalComplaintsPanel(){
     catch(cause){toast.error(getApiErrorMessage(cause,"Kiểm tra lại phiên bản và điều kiện hồ sơ."));if(scope===detailScope.current)try{const c=await service.get(reviewed.id);if(scope===detailScope.current)setCurrent(c);}catch{/* Keep entered reason. */}}
     finally{mutex.current=false;setBusy(false);}
   }
-  async function proof(id:string,source?:NonNullable<NonNullable<ComplaintCase["sources"]>[number]["documents"]>[number]){
-    const tab=window.open("","_blank");if(!tab){toast.error("Vui lòng cho phép mở cửa sổ để xem chứng cứ.");return;}tab.opener=null;
-    try{
-      if(source?.purpose==="SIGNED_FINAL"){
-        const blob=await service.sourcePdf(source);if(tab.closed)return;
-        const url=URL.createObjectURL(blob);tab.location.href=url;setTimeout(()=>URL.revokeObjectURL(url),60000);
-      }else{const url=await storageService.getAdminFileUrl(id);if(!tab.closed)tab.location.href=url;}
-    }catch(cause){tab.close();toast.error(getApiErrorMessage(cause,"Không mở được chứng cứ."));}
+  function proof(id:string,source?:NonNullable<NonNullable<ComplaintCase["sources"]>[number]["documents"]>[number]) {
+    const document = source ?? current?.sources?.flatMap(row => row.documents ?? []).find(doc => doc.storageObjectId === id);
+    if (document?.purpose === "SIGNED_FINAL" && !canContract) {
+      toast.error("Bạn không có quyền xem hợp đồng đã ký.");
+      return;
+    }
+    openEvidence(id, document?.purpose === "SIGNED_FINAL" ? () => service.sourcePdf(document) : undefined);
   }
   return <div className="space-y-4">
+    {preview}
     <AttentionQueue open={open}/>
     <PolicyNotice tone="neutral" title="Phạm vi xử lý khiếu nại" summary="Tiếp nhận hồ sơ, trao đổi với hai bên và ghi kết luận hỗ trợ." text="Tiếp nhận hồ sơ, trao đổi với hai bên và ghi kết luận hỗ trợ. Chỉ trao quyền chấm dứt sau khi xem đủ căn cứ. Quyết định sử dụng quyền này thuộc bên thắng." />
     <div className="flex flex-wrap gap-3">

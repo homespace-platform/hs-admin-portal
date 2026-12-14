@@ -9,11 +9,11 @@ function compile(file,dependencies={}){const loaded={exports:{}};vm.runInNewCont
 const labels=compile("src/types/complaint.type.ts"),History=compile("src/components/complaint/ComplaintHistory.tsx",{"@/types/complaint.type":labels}).default;
 const example=()=>({id:"case",rentalRequestId:"rental",contractId:"contract",tenantId:"tenant",landlordId:"owner",category:"DEPOSIT_SETTLEMENT",reason:"Phản đối khấu trừ cọc",openedBy:"tenant",openedAt:"2026-11-03T03:00:00Z",status:"ESCALATED",stage:"UNDER_REVIEW",revision:9,assignedTo:"admin",overdue:false,adminReviewCount:0,adminReviewLimit:2,finalClosed:false,allowedActions:["CLAIM","REQUEST_INFO","DECIDE"],events:[],evidenceIds:[],settlement:{version:3,status:"DISPUTED",deduction:100000,refund:19900000,balance:0,note:"Ghi chú nguồn",ownerApproved:false,accepted:false}});
 function page(options={}){
-  const c={...example(),...options.case},states=[[],c,"ESCALATED","",false,1,false,false,"",false,"Đã kiểm tra đầy đủ chứng cứ hai bên","TENANT"],updates=states.map(()=>[]);
+  const c={...example(),...options.case},states=["RECORD_FINDING",[],c,"ESCALATED","",false,1,false,false,"",false,"Đã kiểm tra đầy đủ chứng cứ hai bên","TENANT"],updates=states.map(()=>[]);
   let index=0,refIndex=0;const refs=[],calls=[],errors=[];
   const hooks={...React,useState(initial){const i=index++;return [i<states.length?states[i]:initial,v=>updates[i].push(v)];},useRef(initial){const i=refIndex++;return refs[i]??(refs[i]={current:initial});},useCallback:fn=>fn,useEffect(){}};
   const api={list:async(...args)=>{calls.push({kind:"list",args});return {result:[],hasMore:false};},get:async(...args)=>{calls.push({kind:"get",args});return c;},act:async(...args)=>{calls.push({kind:"act",args});if(options.error)throw options.error;return options.pending??c;}};
-  const C=compile("src/pages/operations/RentalComplaintsPanel.tsx",{react:hooks,...permissionMocks(options.granted),"@/features/notifications/personalNotificationContext":{usePersonalNotifications:()=>({version:0})},"react-router-dom":{useSearchParams:()=>[new URLSearchParams()]},"@/features/auth/useAuth":{useAuth:()=>({profile:{id:options.actor??"admin"}})},"@/services/admin-complaint.service":{adminComplaintService:api},"@/services/storage.service":{default:{}},"@/types/complaint.type":labels,"@/components/complaint/ComplaintHistory":{__esModule:true,default:History},"@/utils/apiError":{getApiErrorMessage:e=>e.message},sonner:{toast:{success(){},error:e=>errors.push(e)}}}).default;
+  const C=compile("src/pages/operations/RentalComplaintsPanel.tsx",{"@/components/common/PolicyDialog":{PolicyNotice:({summary,text})=>React.createElement("div",null,summary,text)},"@/hooks/useEvidencePreview":{useEvidencePreview:()=>({open:(id,verified)=>calls.push({kind:"preview",id,verified:!!verified}),preview:null})},react:hooks,...permissionMocks(options.granted),"@/features/notifications/personalNotificationContext":{usePersonalNotifications:()=>({version:0})},"react-router-dom":{useSearchParams:()=>[new URLSearchParams()]},"@/features/auth/useAuth":{useAuth:()=>({profile:{id:options.actor??"admin"}})},"@/services/admin-complaint.service":{adminComplaintService:api},"@/services/storage.service":{default:{}},"@/types/complaint.type":labels,"@/components/complaint/ComplaintHistory":{__esModule:true,default:History},"@/utils/apiError":{getApiErrorMessage:e=>e.message},sonner:{toast:{success(){},error:e=>errors.push(e)}}}).default;
   const tree=C();return {tree,html:renderToStaticMarkup(tree),calls,errors,updates};
 }
 function text(n){if(n==null||typeof n==="boolean")return "";if(Array.isArray(n))return n.map(text).join("");return typeof n==="object"?text(n.props?.children):String(n);}
@@ -43,17 +43,19 @@ test("admin details are rendered inside a labelled modal",()=>{
 
 test("stale admin action reloads but never retries or clears the entered reason",async()=>{
   const f=page({error:new Error("Phiên bản đã thay đổi")});button(f,"Gửi kết luận lần 1").props.onClick();await tick();
-  assert.equal(f.calls.filter(c=>c.kind==="act").length,1);assert.equal(f.calls.filter(c=>c.kind==="get").length,1);assert.equal(f.updates[10].length,0);assert.match(f.errors[0],/đã thay đổi/);
+  assert.equal(f.calls.filter(c=>c.kind==="act").length,1);assert.equal(f.calls.filter(c=>c.kind==="get").length,1);assert.equal(f.updates[11].length,0);assert.match(f.errors[0],/đã thay đổi/);
 });
 test("information request targets a real participant selected by role",async()=>{
   const f=page();button(f,"Yêu cầu bổ sung").props.onClick();await tick();const call=f.calls.find(c=>c.kind==="act");assert.equal(call.args[1],"REQUEST_INFO");assert.equal(call.args[2].requestedFrom,"tenant");
 });
 test("closing a view during an action prevents its late response from reopening the old detail",async()=>{
-  let release;const pending=new Promise(resolve=>{release=resolve;});const f=page({pending});button(f,"Gửi kết luận lần 1").props.onClick();button(f,"Đóng").props.onClick();release({});await tick();assert.equal(f.updates[1].at(-1),null);assert.equal(f.updates[10].length,0);
+  let release;const pending=new Promise(resolve=>{release=resolve;});const f=page({pending});button(f,"Gửi kết luận lần 1").props.onClick();button(f,"Đóng").props.onClick();release({});await tick();assert.equal(f.updates[2].at(-1),null);assert.equal(f.updates[11].length,0);
 });
-test("payment disputes remain available in their own existing panel",()=>{
-  const C=compile("src/pages/operations/ComplaintsPage.tsx",{...permissionMocks(),react:{...React,useState:()=>["payment",()=>{}]},"react-router-dom":{useSearchParams:()=>[new URLSearchParams()]},"./RentalComplaintsPanel":{__esModule:true,default:()=>React.createElement("p",null,"Rental")},"./PaymentDisputesPanel":{__esModule:true,default:()=>React.createElement("p",null,"Existing payment disputes")}});
-  const html=renderToStaticMarkup(C.default());assert.match(html,/Existing payment disputes/);assert.match(html,/Khiếu nại hồ sơ thuê/);
+test("evidence opens in the preview and signed sources keep the verified loader",()=>{
+  const f=page({case:{evidenceIds:["proof","signed"],sources:[{kind:"CANCELLATION",workflowId:"w",revision:1,proposal:{},history:[],evidenceIds:[],documents:[{storageObjectId:"signed",purpose:"SIGNED_FINAL",signingContractId:"k"}]}]}});
+  button(f,"Xem chứng cứ 1").props.onClick();
+  button(f,"Xem chứng cứ 2").props.onClick();
+  assert.deepEqual(f.calls,[{kind:"preview",id:"proof",verified:false},{kind:"preview",id:"signed",verified:true}]);
 });
 test("history shows original agreement and settlement grounds, never raw JSON or forged receipt",()=>{
   const c=example();c.events=[{revision:1,action:"DECIDE",actorRole:"ADMIN",occurredAt:c.openedAt,reason:"Căn cứ ban đầu",metadataJson:'{"settlement":{"otherDeduction":50000},"proposalVersion":3,"evidenceIds":["proof"]}'}];
@@ -79,14 +81,15 @@ test("final closed case and party-admin access both explain their read-only stat
   const own=page({actor:"owner",case:{allowedActions:[]}});assert.match(own.html,/không được tự xử lý khiếu nại/);
 });
 
-function complaintsPage(granted,tab="rental"){
-  const C=compile("src/pages/operations/ComplaintsPage.tsx",{...permissionMocks(granted),react:{...React,useState:()=>[tab,()=>{}]},"react-router-dom":{useSearchParams:()=>[new URLSearchParams()]},"./RentalComplaintsPanel":{__esModule:true,default:()=>React.createElement("p",null,"Rental panel")},"./PaymentDisputesPanel":{__esModule:true,default:()=>React.createElement("p",null,"Dispute panel")}});
-  return renderToStaticMarkup(C.default());
-}
-test("complaints page mounts only the panels this admin may read",()=>{
-  let html=complaintsPage(["DISPUTE_VIEW"],"rental");assert.match(html,/Dispute panel/);assert.doesNotMatch(html,/Rental panel|Khiếu nại hồ sơ thuê/);
-  html=complaintsPage(["COMPLAINT_VIEW"],"payment");assert.match(html,/Rental panel/);assert.doesNotMatch(html,/Dispute panel|Đối soát chuyển tiền/);
-  html=complaintsPage(["COMPLAINT_VIEW","DISPUTE_VIEW"]);assert.match(html,/Khiếu nại hồ sơ thuê/);assert.match(html,/Đối soát chuyển tiền/);
+test("the unified complaints route requires COMPLAINT_VIEW and files also require STORAGE_VIEW",()=>{
+  const config=permissionMocks()["@/config/permissions"];
+  const required=config.ruleForPath("/operations/complaints").permission;
+  assert.equal(config.hasPermission(["DISPUTE_VIEW"],required),false);
+  assert.equal(config.hasPermission(["COMPLAINT_VIEW"],required),true);
+  const viewer=page({granted:["COMPLAINT_VIEW"],case:{evidenceIds:["proof"]}});
+  assert.doesNotMatch(viewer.html,/Xem chứng cứ 1/);
+  const allowed=page({granted:["COMPLAINT_VIEW","STORAGE_VIEW"],case:{evidenceIds:["proof"]}});
+  assert.ok(button(allowed,"Xem chứng cứ 1"));
 });
 test("complaint actions need COMPLAINT_RESOLVE; read access keeps the detail",()=>{
   const allowed=page({case:{allowedActions:["CLAIM"],assignedTo:undefined,stage:"WAITING_ADMIN"}});assert.ok(button(allowed,"Tiếp nhận khiếu nại"));

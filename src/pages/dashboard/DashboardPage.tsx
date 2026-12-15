@@ -1,3 +1,4 @@
+import MembershipSettlements from "./MembershipSettlements";
 import { Link } from "react-router-dom";
 import { ArrowUpRight, ShieldCheck } from "lucide-react";
 import { useHasPermission, useCanAccessPath } from "@/hooks/usePermission";
@@ -151,6 +152,7 @@ export default function DashboardPage() {
     ],
     "any",
   );
+  const canSettle = useHasPermission(PERMISSIONS.MEMBERSHIP_SETTLEMENT_MANAGE);
   const canHealth = useHasPermission(
     [
       PERMISSIONS.SYSTEM_HEALTH_VIEW,
@@ -312,6 +314,7 @@ export default function DashboardPage() {
           )}
         </>
       )}
+      {canSettle && <MembershipSettlements onChange={refresh} />}
       {canHealth && (
         <section id="system-health" className="scroll-mt-24 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">

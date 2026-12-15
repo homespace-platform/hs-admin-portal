@@ -11,7 +11,8 @@ function compile(file, dependencies = {}) {
   const module = { exports: {} };
   vm.runInNewContext(ts.transpileModule(fs.readFileSync(new URL("../" + file, import.meta.url), "utf8"), {
     compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true },
-  }).outputText, { module, exports: module.exports, require: name => dependencies[name] ?? require(name) });
+  }).outputText, { module, exports: module.exports, require: name => dependencies[name] ?? require(name),
+    window: globalThis.window, AbortController });
   return module.exports;
 }
 const ui = Object.fromEntries(Object.entries({ Table: "table", TableBody: "tbody", TableCell: "td", TableHead: "th", TableHeader: "thead", TableRow: "tr" })
@@ -165,6 +166,50 @@ test(`admin detail uses normal sections and moderation controls${reviewError ? "
 test("a reserved listing without a proposed edit has no approval action", () => {
   const f = row("RESERVED");
   assert.equal(buttons(f.tree, "Duyệt bản sửa").length, 0); assert.equal(buttons(f.tree, "Duyệt").length, 0);
+});
+test("pending reports open on return, respect collapse and preserve a decision in progress", async (t) => {
+  const { JSDOM } = require("jsdom");
+  const dom = new JSDOM("<div id='root'></div>");
+  globalThis.window = dom.window;
+  globalThis.document = window.document;
+  globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+  const container = document.getElementById("root");
+  const root = require("react-dom/client").createRoot(container);
+  t.after(async () => {
+    await React.act(async () => root.unmount());
+    dom.window.close();
+    delete globalThis.window;
+    delete globalThis.document;
+    delete globalThis.IS_REACT_ACT_ENVIRONMENT;
+  });
+  let calls = 0;
+  const item = { id: "r", listingId: "l", title: "Căn hộ", reason: "Sai ảnh", status: "PUBLISHED", reportedAt: "2026-12-15T12:00:00Z" };
+  const Reports = compile("src/components/properties/ListingReports.tsx", {
+    "@/services/admin-listing.service": { reports: async () => {
+      const result = ++calls === 1 ? [] : [item];
+      return { totalElements: result.length, result, totalPages: 1 };
+    } },
+    "@/components/ui/button": { Button: "button" },
+    "@/utils/apiError": {},
+    "./ListingStatusBadge": () => null,
+    "./ListingDetailModal": () => null,
+  }).default;
+  const focus = () => React.act(async () => { window.dispatchEvent(new window.Event("focus")); });
+  await React.act(async () => root.render(React.createElement(Reports, { reloadKey: 0 })));
+  const toggle = container.querySelector("button[aria-expanded]");
+  assert.equal(toggle.getAttribute("aria-expanded"), "false");
+  await focus();
+  assert.equal(toggle.getAttribute("aria-expanded"), "true");
+  assert.match(container.textContent, /Sai ảnh/);
+  await React.act(async () => toggle.click());
+  await focus();
+  assert.equal(toggle.getAttribute("aria-expanded"), "false");
+  await React.act(async () => toggle.click());
+  await React.act(async () => [...container.querySelectorAll("button")].find(b => b.textContent.includes("Khóa tin vi phạm")).click());
+  const before = calls;
+  await focus();
+  assert.equal(calls, before);
+  assert.ok(container.querySelector("textarea"));
 });
 test("report decisions target the report ID and send only the moderator's note", async () => {
   const requests = [];

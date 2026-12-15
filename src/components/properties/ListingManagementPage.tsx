@@ -21,6 +21,10 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import ListingTable from "./ListingTable";
+import ListingReports from "./ListingReports";
+import { useHasPermission } from "@/hooks/usePermission";
+import { PERMISSIONS } from "@/config/permissions";
+import { useAuth } from "@/features/auth/useAuth";
 import ListingModerationDialog from "./ListingModerationDialog";
 import adminListingService from "@/services/admin-listing.service";
 import type {
@@ -71,6 +75,8 @@ export default function ListingManagementPage({
   pageSubtitle = "Toàn bộ danh sách bài đăng cho thuê trên toàn hệ thống",
 }: ListingManagementPageProps) {
   const navigate = useNavigate();
+  const { userId } = useAuth();
+  const canReviewReports = useHasPermission([PERMISSIONS.LISTING_VIEW, PERMISSIONS.LISTING_MODERATE]);
 
   // State
   const [listings, setListings] = useState<AdminListingSummaryResponse[]>([]);
@@ -244,6 +250,10 @@ export default function ListingManagementPage({
           </Button>
         </div>
       </div>
+
+      {canReviewReports && userId && (
+        <ListingReports key={userId} reloadKey={reloadKey} onDecision={handleModerationSuccess} />
+      )}
 
       {/* Segmented Status Tabs & Filter Toolbar */}
       <div className="rounded-2xl border border-border bg-card shadow-2xs overflow-hidden">

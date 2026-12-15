@@ -134,6 +134,8 @@ test(`admin detail uses normal sections and moderation controls${reviewError ? "
   const Dialog = () => null;
   const Page = compile("src/pages/properties/PropertyViewPage.tsx", {
     ...permissionMocks(),
+    "@/components/common/BreadcrumbTitle": { useBreadcrumbTitle() {} },
+    "@/hooks/useStickyTop": { useStickyTop: (top) => [() => {}, top] },
     react: { ...React, useEffect() {}, useState: () => { const i = index++; return [state[i], value => updates.push([i, value])]; } },
     "react-router-dom": { useSearchParams: () => [new URLSearchParams("id=listing")], useNavigate: () => () => {}, Link: ({ children }) => React.createElement("a", null, children) },
     "@/features/auth/useAuth": { useAuth: () => ({ userId: "admin" }) },
@@ -163,6 +165,24 @@ test(`admin detail uses normal sections and moderation controls${reviewError ? "
 test("a reserved listing without a proposed edit has no approval action", () => {
   const f = row("RESERVED");
   assert.equal(buttons(f.tree, "Duyệt bản sửa").length, 0); assert.equal(buttons(f.tree, "Duyệt").length, 0);
+});
+test("report decisions target the report ID and send only the moderator's note", async () => {
+  const requests = [];
+  const service = compile("src/services/admin-listing.service.ts", {
+    "@/lib/axios-client": { __esModule: true, default: {
+      get: async (url, { params }) => {
+        requests.push([url, params.resolved, params.page]);
+        return { data: { result: [] } };
+      },
+      patch: async (url, body) => requests.push([url, body.decision, body.note]),
+    } },
+  }).default;
+  await service.reports(false, 1, new AbortController().signal);
+  await service.decideReport("report/1", "VIOLATION", "Sai giá");
+  assert.deepEqual(requests, [
+    ["/api/v1/admin/listings/reports", false, 1],
+    ["/api/v1/admin/listings/reports/report%2F1", "VIOLATION", "Sai giá"],
+  ]);
 });
 test("edit decisions use the reviewed edit ID instead of the status moderation endpoint", async () => {
   const requests = [];

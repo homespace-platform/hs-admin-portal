@@ -24,7 +24,32 @@ function notifyModerationChange() {
   }
 }
 
+export type ReportDecision = "DISMISS" | "VIOLATION";
+export interface ListingReport {
+  id: string;
+  listingId: string;
+  title: string;
+  status: ListingStatus;
+  reason: string;
+  reportedAt: string;
+  decision?: ReportDecision | null;
+  decisionNote?: string | null;
+  decidedAt?: string | null;
+}
+
 export const adminListingService = {
+  async reports(resolved: boolean, page: number, signal: AbortSignal) {
+    const response = await axiosClient.get<PageResponse<ListingReport>>("/api/v1/admin/listings/reports", {
+      params: { resolved, page, size: 5 }, signal,
+    });
+    return response.data;
+  },
+
+  async decideReport(id: string, decision: ReportDecision, note: string) {
+    await axiosClient.patch(`/api/v1/admin/listings/reports/${encodeURIComponent(id)}`, { decision, note });
+    notifyModerationChange();
+  },
+
   onModerationChange(listener: () => void): () => void {
     moderationListeners.add(listener);
     return () => void moderationListeners.delete(listener);

@@ -11,7 +11,8 @@ function load(file, deps = {}, timers = globalThis) {
     .replaceAll("import.meta.env.VITE_GATEWAY_BASE_URL", '"http://localhost:8080"')
     .replaceAll("import.meta.env.VITE_WEB_APP_URL", '"https://web.homespace.test"');
   const output = ts.transpileModule(source, { compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true } }).outputText;
-  vm.runInThisContext(`(function(require,module,exports,setTimeout,clearTimeout,setInterval,clearInterval){${output}\n})`)(name => deps[name] ?? require(name), module, module.exports, timers.setTimeout, timers.clearTimeout, timers.setInterval, timers.clearInterval);
+  const mocks = { "@/components/common/PolicyDialog": { PolicyNotice: () => null }, ...deps };
+  vm.runInThisContext(`(function(require,module,exports,setTimeout,clearTimeout,setInterval,clearInterval){${output}\n})`)(name => mocks[name] ?? require(name), module, module.exports, timers.setTimeout, timers.clearTimeout, timers.setInterval, timers.clearInterval);
   return module.exports;
 }
 const notice = { id: "notice-1", type: "COMPLAINT_ESCALATED", metadata: { caseId: "case-1", rentalRequestId: "rental-1", audience: "ADMIN" }, actionPath: "/operations/complaints?caseId=case-1" };
@@ -89,8 +90,8 @@ test("socket uses Gateway and refreshed token, coalesces events, drops the old i
 }));
 
 test("personal feed exposes read/delete actions, safe deep link and hides prior-account data immediately", async () => fixture(async ({ root, act }) => {
-  let owner = "admin-a"; const calls = [], context = { version: 0, refresh: () => calls.push("refresh") };
-  const data = { ...notice, title: "Cần xử lý khiếu nại", body: "Mở hồ sơ", createdAt: "2026-11-17T00:00:00Z", readAt: null };
+  let owner = "admin-a"; const calls = [], context = { version: 0, count: 1, refresh: () => calls.push("refresh") };
+  const data = { ...notice, category: "RENTAL_REQUEST", title: "Cần xử lý khiếu nại", body: "Mở hồ sơ", createdAt: "2026-11-17T00:00:00Z", readAt: null };
   const Page = load("src/pages/notifications/PersonalNotificationsPage.tsx", {
     "react-router-dom": { Link: ({ to, children, ...props }) => React.createElement("a", { ...props, href: to }, children) },
     "@/features/notifications/personalNotificationContext": { usePersonalNotifications: () => ({ ...context, owner }) },
@@ -101,6 +102,8 @@ test("personal feed exposes read/delete actions, safe deep link and hides prior-
   }).default;
   await act(async () => root.render(React.createElement(Page)));
   assert.match(document.body.textContent, /Cần xử lý khiếu nại/);
+  assert.match(document.body.textContent, /1 chưa đọc/);
+  assert.match(document.querySelector("li").textContent, /Yêu cầu thuê.*Chưa đọc/);
   assert.equal(document.querySelector('a[href*="caseId"]').getAttribute("href"), "/operations/complaints?caseId=case-1");
   const click = async text => act(async () => [...document.querySelectorAll("button")].find(button => button.textContent === text).click());
   await click("Đánh dấu đã đọc"); await click("Xóa"); await click("Đọc tất cả");
@@ -115,6 +118,7 @@ test("complaint notification opens the exact protected detail and rejects a non-
   window.HTMLDialogElement.prototype.close = function () { this.open = false; };
   const calls = []; let role = "ADMIN", notificationVersion = 0, revision = 7;
   const Panel = load("src/pages/operations/RentalComplaintsPanel.tsx", {
+    "@/hooks/useEvidencePreview": { useEvidencePreview: () => ({ open() {}, preview: null }) },
     ...permissionMocks(), "sonner": { toast: { error() {} } }, "@/services/storage.service": {},
     "react-router-dom": { useSearchParams: () => [new URLSearchParams("caseId=case-1")] },
     "@/features/notifications/personalNotificationContext": { usePersonalNotifications: () => ({ version: notificationVersion }) },
@@ -122,7 +126,7 @@ test("complaint notification opens the exact protected detail and rejects a non-
     "@/utils/apiError": { getApiErrorMessage: () => "denied" },
     "@/types/complaint.type": { complaintCategories: { OTHER: "Khác" }, complaintStages: {} },
     "@/components/complaint/ComplaintHistory": { __esModule: true, default: () => null },
-    "@/services/admin-complaint.service": { adminComplaintService: { list: async () => ({ result: [], hasMore: false }), get: async id => { calls.push(id); return { id, revision, category: "OTHER", stage: "ESCALATED", status: "ESCALATED", reason: revision === 7 ? "Exact requested case" : "Stale detail", allowedActions: [], sources: [], evidenceIds: [], events: [] }; } } },
+    "@/services/admin-complaint.service": { adminComplaintService: { attention: async () => [], list: async () => ({ result: [], hasMore: false }), get: async id => { calls.push(id); return { id, revision, category: "OTHER", stage: "ESCALATED", status: "ESCALATED", reason: revision === 7 ? "Exact requested case" : "Stale detail", allowedActions: [], sources: [], evidenceIds: [], events: [] }; } } },
   }).default;
   await act(async () => root.render(React.createElement(Panel)));
   assert.deepEqual(calls, ["case-1"]); assert.equal(document.querySelector("dialog").open, true);
@@ -167,7 +171,7 @@ test("notification settings persist push preferences, keep email unavailable and
   }).default;
   const render = () => root.render(React.createElement(Section));
   await act(async () => render());
-  assert.match(document.body.textContent, /Email: sắp ra mắt/);
+  assert.equal(document.querySelector('input[aria-label$=" - Email"]'), null);
   const checkbox = document.querySelector('input[type="checkbox"]');
   assert.equal(checkbox.checked, true);
   await act(async () => checkbox.click());

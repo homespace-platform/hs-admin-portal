@@ -7,6 +7,9 @@ export interface ModelBucket {
   mape: number;
 }
 export interface ModelInfo {
+  dataNote?: string;
+  minSamples?: number;
+  supportedWards?: number;
   trainedAt: string;
   daysSinceTrained: number;
   staleAfterDays: number;

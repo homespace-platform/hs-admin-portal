@@ -92,7 +92,7 @@ function Freshness({ data }: { data: ModelInfo }) {
       </p>
       <p className="mt-2 text-sm text-muted-foreground">
         <span className="font-medium text-foreground">Cách cập nhật: </span>
-        Nhờ người phụ trách kỹ thuật chạy lệnh cập nhật dữ liệu giá (make train) rồi triển khai lại dịch vụ AI.
+        Cần đánh giá lại mô hình trên dữ liệu mới trước khi triển khai.
       </p>
     </Section>
   );
@@ -107,7 +107,7 @@ function Accuracy({ data }: { data: ModelInfo }) {
         <dl className="space-y-3 text-sm">
           <div>
             <dt className="font-medium">
-              Giá gợi ý lệch trung bình khoảng {pct(o.mape)} so với giá rao thật
+              Giá gợi ý lệch trung bình khoảng {pct(o.mape)} so với giá trong tập kiểm tra
             </dt>
             <dd className="text-muted-foreground">
               Số càng nhỏ càng chính xác. Cách tra bảng đơn giản lệch {pct(o.baselineMape)}.
@@ -115,7 +115,7 @@ function Accuracy({ data }: { data: ModelInfo }) {
           </div>
           <div>
             <dt className="font-medium">Độ khớp {score(o.r2)}/1</dt>
-            <dd className="text-muted-foreground">Càng gần 1 thì giá gợi ý càng sát giá rao thật.</dd>
+            <dd className="text-muted-foreground">Càng gần 1 thì giá gợi ý càng sát giá trong tập kiểm tra.</dd>
           </div>
           {u && (
             <div>
@@ -128,7 +128,11 @@ function Accuracy({ data }: { data: ModelInfo }) {
             </div>
           )}
           <div className="text-muted-foreground">
-            Số tin dùng để học: {data.trainRows ?? "—"}; số tin dùng để kiểm tra: {data.testRows ?? "—"}
+            {data.dataNote === "simulated" && <>Dữ liệu mô phỏng.<br /></>}
+            Huấn luyện {data.trainRows ?? "—"} tin · Kiểm tra {data.testRows ?? "—"} tin · Phường mới {data.heldOutRows ?? "—"} tin
+            {data.minSamples != null && data.supportedWards != null && (
+              <><br />Hỗ trợ {data.supportedWards} phường/xã. Mỗi loại nhà cần ít nhất {data.minSamples} mẫu tại phường/xã đó.</>
+            )}
           </div>
         </dl>
       ) : (

@@ -33,6 +33,7 @@ export interface ListingReport {
   reason: string;
   reportedAt: string;
   decision?: ReportDecision | null;
+  decisionBlockedReason?: string | null;
   decisionNote?: string | null;
   decidedAt?: string | null;
 }

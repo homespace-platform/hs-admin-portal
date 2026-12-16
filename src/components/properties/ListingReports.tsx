@@ -39,7 +39,8 @@ export default function ListingReports({ reloadKey, onDecision }: Props) {
         return;
       }
       setData(response);
-      setAction((current) => current && response.result.some((item) => item.id === current.id) ? current : undefined);
+      setAction((current) => current && response.result.some((item) =>
+        item.id === current.id && !item.decision && !item.decisionBlockedReason) ? current : undefined);
       setError("");
     }).catch((err) => {
       if (!controller.signal.aborted) setError(getApiErrorMessage(err, "Không tải được báo cáo. Hãy bấm Làm mới."));
@@ -133,6 +134,15 @@ export default function ListingReports({ reloadKey, onDecision }: Props) {
                   <strong className="block">{item.decision === "VIOLATION" ? "Đã khóa tin" : "Đã bác báo cáo"}</strong>
                   {item.decisionNote}
                 </p>
+              ) : item.decisionBlockedReason ? (
+                <div className="space-y-2 xl:max-w-sm">
+                  <p className="rounded-lg bg-amber-50 p-3 text-amber-900 dark:bg-amber-950 dark:text-amber-200">
+                    {item.decisionBlockedReason}
+                  </p>
+                  <Button className="min-h-11 px-4" variant="outline" onClick={() => setPreview(item.listingId)}>
+                    <Eye aria-hidden="true" /> Xem tin
+                  </Button>
+                </div>
               ) : action?.id === item.id ? (
                 <div className="col-span-full space-y-3 border-t border-border pt-3">
                   <label className="block font-medium">

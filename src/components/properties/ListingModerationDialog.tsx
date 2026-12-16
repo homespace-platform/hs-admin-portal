@@ -89,6 +89,11 @@ function getDialogMeta(
   targetStatus: ListingStatus,
   isContentDecision: boolean,
 ) {
+  if (isContentDecision && listing.operationalStatus === "VIOLATION") {
+    return targetStatus === "PUBLISHED"
+      ? { ...DIALOG_TITLES.PUBLISHED, title: "Duyệt bản sửa và mở khóa tin", subtitle: "Kiểm tra nội dung đã khắc phục. Tin chỉ hiển thị khi còn hạn hoặc đã giữ lượt đăng mới." }
+      : { ...DIALOG_TITLES.REJECTED, title: "Từ chối bản sửa và giữ khóa tin", subtitle: "Chủ tin sẽ thấy lý do từ chối và có thể sửa để gửi lại." };
+  }
   if (isContentDecision && targetStatus === "PUBLISHED") {
     const operational = listing.operationalStatus ?? listing.status;
     if (operational === "RESERVED" || operational === "RENTED") {

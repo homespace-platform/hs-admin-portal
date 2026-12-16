@@ -95,6 +95,17 @@ for (const status of ["RESERVED", "RENTED", "PUBLISHED", "HIDDEN", "EXPIRED"]) {
     assert.deepEqual(f.results, [expected]);
   });
 }
+test("manual review of a violation correction uses the reviewed edit and keeps the lock on rejection", async () => {
+  for (const approve of [true, false]) {
+    const reason = approve ? "" : "Ảnh chưa phù hợp";
+    const resultStatus = approve ? "PUBLISHED" : "VIOLATION";
+    const f = moderation("PENDING_REVIEW", approve ? "PUBLISHED" : "REJECTED", { operationalStatus: "VIOLATION", reason, resultStatus });
+    assert.match(text(f.tree), approve ? /mở khóa tin/ : /giữ khóa tin/);
+    await f.submit();
+    assert.deepEqual(f.calls, [["edit", "listing", "reviewed-edit", approve, reason]]);
+    assert.deepEqual(f.results, [resultStatus]);
+  }
+});
 test("rejecting submitted changes requires a reason and retains the original rental status", async () => {
   const empty = moderation("RENTED", "REJECTED"); await empty.submit(); assert.deepEqual(empty.calls, []);
   const f = moderation("RENTED", "REJECTED", { reason: "Thông tin chưa đúng" }); await f.submit();

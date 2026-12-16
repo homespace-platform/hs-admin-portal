@@ -338,15 +338,17 @@ export default function DashboardPage() {
                 {health.data.services.map((service) => (
                   <div
                     key={service.name}
-                    className="rounded-xl border border-border p-4"
+                    className="flex flex-col rounded-xl border border-border p-4"
                   >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-sm font-semibold">
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="min-w-0 text-sm font-semibold">
                         {serviceLabels[service.name] ?? service.name}
                       </span>
-                      <Status value={service.status} />
+                      <div className="shrink-0">
+                        <Status value={service.status} />
+                      </div>
                     </div>
-                    <p className="mt-3 text-xs text-muted-foreground">
+                    <p className="mt-auto pt-3 text-xs text-muted-foreground">
                       {service.instances} instance đang đăng ký
                     </p>
                   </div>

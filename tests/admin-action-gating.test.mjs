@@ -147,6 +147,16 @@ test("user modal shows only the actions the admin holds permissions for", async 
   });
 });
 
+test("KYC visibility for another admin and self follows KYC_VIEW", async () => {
+  for (const id of ["admin", "other-admin"]) {
+    const selectedUser = { id, role: "ADMIN", username: id, active: true };
+    await mount(userModal(["USER_VIEW", "KYC_VIEW"], { selectedUser }).element,
+      document => assert.match(document.body.textContent, /KYC panel/));
+    await mount(userModal(["USER_VIEW"], { selectedUser }).element,
+      document => assert.doesNotMatch(document.body.textContent, /KYC panel/));
+  }
+});
+
 test("role field is disabled and roles are not requested without ROLE_UPDATE + ROLE_VIEW", async () => {
   const noRole = userModal(["USER_VIEW", "USER_UPDATE"], { isInitialEditing: true });
   await mount(noRole.element, document => {
@@ -164,6 +174,7 @@ function nearby(granted, requests) {
   const status = { syncEnabled: true, queryEnabled: true, jobs: [{ id: "j1", listing_id: "L1", radius_m: 2000, status: "PENDING", attempts: 0, next_attempt_at: "", updated_at: "2026-11-18T00:00:00Z" }] };
   const Page = load("src/pages/operations/NearbyScansPage.tsx", {
     ...permissionMocks(granted), "lucide-react": icons,
+    "@/components/common/PolicyDialog": { PolicyNotice: ({ text }) => React.createElement("p", null, text) },
     "@/lib/axios-client": { __esModule: true, default: { get: async url => { requests.push(url); return { data: { result: status } }; }, post: async () => ({}) } },
   }).default;
   return React.createElement(Page);

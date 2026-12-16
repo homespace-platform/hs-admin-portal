@@ -299,11 +299,9 @@ export default function UserDetailsModal({
         ) : (
           /* User Information Grid */
           <div className="space-y-4 text-xs">
-            {selectedUser.role?.toUpperCase() !== "ADMIN" && (
-              <Can permission={PERMISSIONS.KYC_VIEW}>
-                <UserKycPanel key={selectedUser.id} userId={selectedUser.id} active={Boolean(selectedUser.active)} />
-              </Can>
-            )}
+            <Can permission={PERMISSIONS.KYC_VIEW}>
+              <UserKycPanel key={selectedUser.id} userId={selectedUser.id} active={Boolean(selectedUser.active)} />
+            </Can>
             <div className="grid grid-cols-2 gap-3">
               <div className="p-3 rounded-xl bg-muted/40 border border-border">
                 <span className="text-muted-foreground block text-[10px] font-bold uppercase">

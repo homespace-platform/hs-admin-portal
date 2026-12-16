@@ -184,7 +184,7 @@ test("pending reports open on return, respect collapse and preserve a decision i
   });
   let calls = 0;
   const item = { id: "r", listingId: "l", title: "Căn hộ", reason: "Sai ảnh", status: "PUBLISHED", reportedAt: "2026-12-15T12:00:00Z" };
-  const blocked = { ...item, id: "own", listingId: "own-listing", decisionBlockedReason: "Bạn là chủ tin đăng này." };
+  const blocked = { ...item, id: "sent", listingId: "other-listing", decisionBlockedReason: "Bạn đã gửi báo cáo này." };
   const Reports = compile("src/components/properties/ListingReports.tsx", {
     "@/services/admin-listing.service": { reports: async () => {
       const result = ++calls === 1 ? [] : [blocked, item];
@@ -203,7 +203,7 @@ test("pending reports open on return, respect collapse and preserve a decision i
   assert.equal(toggle.getAttribute("aria-expanded"), "true");
   assert.match(container.textContent, /Sai ảnh/);
   const ownReport = container.querySelector("article");
-  assert.match(ownReport.textContent, /Bạn là chủ tin đăng này/);
+  assert.match(ownReport.textContent, /Bạn đã gửi báo cáo này/);
   assert.match(ownReport.textContent, /Xem tin/);
   assert.doesNotMatch(ownReport.textContent, /Bác báo cáo|Khóa tin vi phạm/);
   await React.act(async () => toggle.click());

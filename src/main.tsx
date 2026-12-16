@@ -9,6 +9,7 @@ import OnboardingInitializer from "./features/onboarding/OnboardingInitializer.t
 import { ThemeProvider } from "./components/theme/ThemeProvider.tsx";
 import NetworkGate from "./components/system/NetworkGate.tsx";
 import BackendHealthGate from "./components/system/BackendHealthGate.tsx";
+import ClickRipple from "./components/common/ClickRipple.tsx";
 import "./index.css";
 
 const root = createRoot(document.getElementById("root")!);
@@ -23,6 +24,7 @@ root.render(
             <BrowserRouter>
               <App />
               <OnboardingInitializer />
+              <ClickRipple />
               <Toaster position="top-right" richColors closeButton />
             </BrowserRouter>
           </AuthInitializer>

@@ -75,6 +75,13 @@ export async function getAdminUserKyc(userId: string): Promise<AdminKycStatus> {
   return data.result;
 }
 
+export async function revokeAdminUserKyc(userId: string): Promise<AdminKycStatus> {
+  const { data } = await axiosClient.delete<ApiResponse<AdminKycStatus>>(
+    `/api/v1/admin/users/${encodeURIComponent(userId)}/kyc`,
+  );
+  return data.result;
+}
+
 export async function setAdminUserKyc(userId: string, body: ManualKycRequest): Promise<AdminKycStatus> {
   const { data } = await axiosClient.put<ApiResponse<AdminKycStatus>>(
     `/api/v1/admin/users/${encodeURIComponent(userId)}/kyc`,

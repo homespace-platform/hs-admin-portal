@@ -10,7 +10,6 @@ import { ThemeProvider } from "./components/theme/ThemeProvider.tsx";
 import NetworkGate from "./components/system/NetworkGate.tsx";
 import BackendHealthGate from "./components/system/BackendHealthGate.tsx";
 import ClickRipple from "./components/common/ClickRipple.tsx";
-import SmoothCursor from "./components/common/SmoothCursor.tsx";
 import "./index.css";
 
 const root = createRoot(document.getElementById("root")!);
@@ -26,7 +25,6 @@ root.render(
               <App />
               <OnboardingInitializer />
               <ClickRipple />
-              <SmoothCursor />
               <Toaster position="top-right" richColors closeButton />
             </BrowserRouter>
           </AuthInitializer>

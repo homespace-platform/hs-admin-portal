@@ -21,7 +21,7 @@ import type {
   NewsUpsertRequest,
 } from "@/types/news.type";
 import { getApiErrorMessage } from "@/utils/apiError";
-import { sanitizeInlineMarkup } from "@/utils/newsEditorDocument.js";
+import { readPastedNewsImage, sanitizeInlineMarkup } from "@/utils/newsEditorDocument.js";
 
 const CATEGORIES: readonly [NewsCategory, string][] = [
   ["MARKET", "Thị trường"],
@@ -552,14 +552,20 @@ function PreviewModal({ title, summary, coverImage, category, tags, blocks, onCl
           <p className="mt-4 text-base leading-7 text-muted-foreground">{summary || "Mô tả ngắn bài viết"}</p>
           {coverImage && <img src={coverImage} alt="Ảnh đại diện" className="mt-7 aspect-video w-full rounded-2xl object-cover" />}
           <div className="mt-8 space-y-5 text-base leading-8 text-muted-foreground">
-            {blocks.filter(blockHasContent).map((block) => block.type === "IMAGE" ? (
-              <figure key={block.id} className="space-y-2">
-                <img src={block.imageUrl} alt="Ảnh trong bài viết" className="w-full rounded-2xl object-contain" />
-                {block.caption.trim() && <figcaption className="text-center text-xs italic text-muted-foreground">{block.caption}</figcaption>}
-              </figure>
-              ) : block.type === "HEADING" ? <h2 key={block.id} className="text-xl font-bold text-foreground" dangerouslySetInnerHTML={{ __html: sanitizeInlineMarkup(block.text) }} />
-                  : block.type === "QUOTE" ? <blockquote key={block.id} className="my-4 border-l-4 border-primary bg-primary/5 py-3 pl-4 italic text-foreground" dangerouslySetInnerHTML={{ __html: sanitizeInlineMarkup(block.text) }} />
-                  : <p key={block.id} dangerouslySetInnerHTML={{ __html: sanitizeInlineMarkup(block.text) }} />)}
+            {blocks.filter(blockHasContent).map((block) => {
+              const pastedImage = block.type === "PARAGRAPH" ? readPastedNewsImage(block.text) : null;
+              if (block.type === "IMAGE" || pastedImage) {
+                return (
+                  <figure key={block.id} className="space-y-2">
+                    <img src={pastedImage?.src ?? block.imageUrl} alt={pastedImage?.alt ?? "Ảnh trong bài viết"} referrerPolicy="no-referrer" className="w-full rounded-2xl object-contain" />
+                    {block.caption.trim() && <figcaption className="text-center text-xs italic text-muted-foreground">{block.caption}</figcaption>}
+                  </figure>
+                );
+              }
+              return block.type === "HEADING" ? <h2 key={block.id} className="text-xl font-bold text-foreground" dangerouslySetInnerHTML={{ __html: sanitizeInlineMarkup(block.text) }} />
+                : block.type === "QUOTE" ? <blockquote key={block.id} className="my-4 border-l-4 border-primary bg-primary/5 py-3 pl-4 italic text-foreground" dangerouslySetInnerHTML={{ __html: sanitizeInlineMarkup(block.text) }} />
+                : <p key={block.id} dangerouslySetInnerHTML={{ __html: sanitizeInlineMarkup(block.text) }} />;
+            })}
           </div>
           {tags.length > 0 && <div className="mt-8 flex flex-wrap gap-2 border-t border-border pt-5">{tags.map((tag) => <span key={tag} className="rounded-full bg-muted px-3 py-1 text-xs font-semibold text-muted-foreground">#{tag}</span>)}</div>}
         </article>

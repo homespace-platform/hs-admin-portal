@@ -2,12 +2,20 @@ import {
   useEffect,
   useRef,
   type ChangeEvent,
+  type ClipboardEvent,
   type MouseEvent,
   type ReactElement,
 } from "react";
 import { Bold, Heading2, ImagePlus, Italic, Pilcrow, Quote, Underline, Undo2, Redo2 } from "lucide-react";
 import type { NewsBlockType } from "@/types/news.type";
-import { blocksToEditorHtml, sanitizeInlineMarkup } from "@/utils/newsEditorDocument.js";
+import {
+  blocksToEditorHtml,
+  readPastedNewsImage,
+  sanitizeInlineMarkup,
+  serializePastedNewsImage,
+} from "@/utils/newsEditorDocument.js";
+
+const NEWS_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
 export type EditorBlock = {
   id: string;
@@ -51,6 +59,11 @@ export default function NewsRichEditor({
       if (tag === "FIGURE") {
         const id = element.dataset.blockId || crypto.randomUUID();
         const image = element.querySelector("img");
+        if (element.hasAttribute("data-pasted-image")) {
+          const pastedImage = readPastedNewsImage(image?.outerHTML);
+          if (pastedImage) blocks.push({ ...emptyParagraph(id), text: serializePastedNewsImage(pastedImage) });
+          continue;
+        }
         const captionInput = element.querySelector<HTMLInputElement>("[data-caption]");
         blocks.push({
           id,
@@ -89,31 +102,56 @@ export default function NewsRichEditor({
     readBlocks();
   }
 
+  function selectedBlock() {
+    const anchor = window.getSelection()?.anchorNode;
+    const element = anchor instanceof Element ? anchor : anchor?.parentElement;
+    return element?.closest<HTMLElement>(".news-rich-editor > *") ?? null;
+  }
+
   function chooseImage() {
-    const selection = window.getSelection();
-    const anchor = selection?.anchorNode;
-    selectedBlockRef.current = anchor
-      ? (anchor.nodeType === Node.ELEMENT_NODE ? anchor as HTMLElement : anchor.parentElement)?.closest("p,h2,blockquote,figure") as HTMLElement | null
-      : null;
+    selectedBlockRef.current = selectedBlock();
     fileInputRef.current?.click();
   }
 
-  function insertImage(event: ChangeEvent<HTMLInputElement>) {
+  function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     event.target.value = "";
-    if (!file || !editorRef.current) return;
+    if (file) insertImageFile(file, selectedBlockRef.current);
+  }
 
-    const id = crypto.randomUUID();
-    filesRef.current.set(id, file);
-    const figure = createImageFigure(id, URL.createObjectURL(file));
+  function handlePaste(event: ClipboardEvent<HTMLDivElement>) {
+    if ((event.target as HTMLElement).closest("[data-caption]")) return;
+    const file = Array.from(event.clipboardData.files).find((item) => NEWS_IMAGE_TYPES.includes(item.type));
+    if (file) {
+      event.preventDefault();
+      insertImageFile(file, selectedBlock());
+      return;
+    }
+    const image = readPastedNewsImage(event.clipboardData.getData("text/plain")) ??
+      readPastedNewsImage(event.clipboardData.getData("text/html"));
+    if (!image) return;
+    event.preventDefault();
+    insertImageBlock({ ...emptyParagraph(), text: serializePastedNewsImage(image) }, selectedBlock());
+  }
+
+  function insertImageFile(file: File, after: HTMLElement | null) {
+    const block: EditorBlock = { ...emptyParagraph(), type: "IMAGE", file, imageUrl: URL.createObjectURL(file) };
+    filesRef.current.set(block.id, file);
+    insertImageBlock(block, after);
+  }
+
+  function insertImageBlock(block: EditorBlock, after: HTMLElement | null) {
+    const editor = editorRef.current;
+    if (!editor) return;
+    const template = document.createElement("template");
+    template.innerHTML = blocksToEditorHtml([block]);
     const paragraph = document.createElement("p");
     paragraph.dataset.blockId = crypto.randomUUID();
     paragraph.innerHTML = "<br>";
-    const selectedBlock = selectedBlockRef.current;
-    if (selectedBlock?.parentElement === editorRef.current) {
-      selectedBlock.after(figure, paragraph);
+    if (after?.parentElement === editor) {
+      after.after(template.content, paragraph);
     } else {
-      editorRef.current.append(figure, paragraph);
+      editor.append(template.content, paragraph);
     }
     paragraph.focus();
     const range = document.createRange();
@@ -153,7 +191,7 @@ export default function NewsRichEditor({
         <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={chooseImage} className="inline-flex h-9 items-center gap-2 rounded-lg px-3 text-xs font-semibold text-muted-foreground hover:bg-background hover:text-foreground">
           <ImagePlus className="h-4 w-4" /> Chèn ảnh
         </button>
-        <input ref={fileInputRef} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={insertImage} />
+        <input ref={fileInputRef} type="file" accept={NEWS_IMAGE_TYPES.join(",")} className="sr-only" onChange={handleFileChange} />
       </div>
       <div
         ref={editorRef}
@@ -162,6 +200,7 @@ export default function NewsRichEditor({
         aria-label="Nội dung bài viết"
         onInput={readBlocks}
         onClick={handleClick}
+        onPaste={handlePaste}
         data-placeholder="Bắt đầu viết nội dung bài..."
         className="news-rich-editor min-h-[420px] px-5 py-4 text-[13px] leading-7 text-foreground outline-none"
       />
@@ -172,27 +211,8 @@ export default function NewsRichEditor({
   );
 }
 
-function emptyParagraph(): EditorBlock {
-  return { id: crypto.randomUUID(), type: "PARAGRAPH", text: "", storageObjectId: null, imageUrl: "", file: null, caption: "" };
-}
-
-function createImageFigure(id: string, src: string) {
-  const figure = document.createElement("figure");
-  figure.dataset.blockId = id;
-  figure.contentEditable = "false";
-  const image = document.createElement("img");
-  image.src = src;
-  image.alt = "Ảnh trong bài viết";
-  const input = document.createElement("input");
-  input.dataset.caption = "";
-  input.maxLength = 500;
-  input.placeholder = "Nhập chú thích ảnh...";
-  const button = document.createElement("button");
-  button.type = "button";
-  button.dataset.removeImage = "";
-  button.textContent = "Xóa ảnh";
-  figure.append(image, input, button);
-  return figure;
+function emptyParagraph(id: string = crypto.randomUUID()): EditorBlock {
+  return { id, type: "PARAGRAPH", text: "", storageObjectId: null, imageUrl: "", file: null, caption: "" };
 }
 
 function ToolButton({ label, onClick, children }: { label: string; onClick: () => void; children: ReactElement }) {

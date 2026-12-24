@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useState, type FormEvent } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import {
   AlertCircle,
   Archive,
@@ -73,6 +73,54 @@ export default function KnowledgeManagementPage() {
   const [diagnosticResult, setDiagnosticResult] = useState<KnowledgeSearchResult | null>(null);
   const [showTechDetails, setShowTechDetails] = useState(false);
   const [testing, setTesting] = useState(false);
+
+  const [assistantEnabled, setAssistantEnabled] = useState<boolean | null>(null);
+  const [savingAssistant, setSavingAssistant] = useState(false);
+  const [statusError, setStatusError] = useState(false);
+  const statusRequest = useRef(0);
+
+  const loadAssistant = useCallback(async () => {
+    const request = ++statusRequest.current;
+    try {
+      const enabled = await adminKnowledgeService.assistantStatus();
+      if (request !== statusRequest.current) return;
+      setAssistantEnabled(enabled);
+      setStatusError(false);
+    } catch {
+      if (request !== statusRequest.current) return;
+      setAssistantEnabled(null);
+      setStatusError(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (savingAssistant) return;
+    const refresh = () => { if (!document.hidden) void loadAssistant(); };
+    refresh();
+    window.addEventListener("focus", refresh);
+    const timer = window.setInterval(refresh, 30000);
+    return () => {
+      window.removeEventListener("focus", refresh);
+      window.clearInterval(timer);
+    };
+  }, [loadAssistant, savingAssistant]);
+
+  async function toggleAssistant() {
+    if (assistantEnabled === null || savingAssistant) return;
+    if (!assistantEnabled && !window.confirm("Bật trợ lý AI cho tất cả người dùng? Các yêu cầu gửi tới OpenAI có thể phát sinh phí.")) return;
+    statusRequest.current++;
+    setSavingAssistant(true);
+    try {
+      const enabled = await adminKnowledgeService.setAssistantEnabled(!assistantEnabled);
+      setAssistantEnabled(enabled);
+      toast.success(enabled ? "Đã bật trợ lý AI." : "Đã tắt trợ lý AI và chặn yêu cầu mới tới OpenAI.");
+    } catch {
+      setAssistantEnabled(null);
+      toast.error("Chưa xác nhận được thay đổi. Hãy kiểm tra lại trạng thái trợ lý AI.");
+    } finally {
+      setSavingAssistant(false);
+    }
+  }
 
   const loadWorkerHealth = useCallback(async () => {
     try {
@@ -272,7 +320,7 @@ export default function KnowledgeManagementPage() {
 
   async function handleRunTest(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!testQuery.trim()) return;
+    if (!assistantEnabled || savingAssistant || !testQuery.trim()) return;
     setTesting(true);
     setTestResult(null);
     setDiagnosticResult(null);
@@ -284,6 +332,7 @@ export default function KnowledgeManagementPage() {
       setTestResult(answerData);
       setDiagnosticResult(searchData);
     } catch (error) {
+      void loadAssistant();
       toast.error(getApiErrorMessage(error, "Thử nghiệm câu hỏi thất bại."));
     } finally {
       setTesting(false);
@@ -329,18 +378,19 @@ export default function KnowledgeManagementPage() {
           {workerHealth?.status === "HEALTHY" ? (
             <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/20 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400">
               <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-              Tiến trình AI (Worker): Đang chạy ({workerHealth.activeWorkers})
+              Lập chỉ mục tài liệu: Đang chạy ({workerHealth.activeWorkers})
             </div>
           ) : (
             <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
               <AlertCircle className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
-              Tiến trình AI (Worker): Chưa chạy
+              Lập chỉ mục tài liệu: Chưa chạy
             </div>
           )}
           <button
             type="button"
             onClick={() => {
               setLoading(true);
+              if (!savingAssistant) void loadAssistant();
               void loadDocuments();
               void loadWorkerHealth();
             }}
@@ -352,6 +402,36 @@ export default function KnowledgeManagementPage() {
           </button>
         </div>
       </div>
+
+      <section aria-label="Trợ lý AI" className="flex flex-col gap-4 rounded-xl border bg-card p-5 shadow-2xs sm:flex-row sm:items-center sm:justify-between">
+        <div className="space-y-1.5">
+          <div className="flex items-center gap-2">
+            <Sparkles className="h-5 w-5 text-primary" />
+            <h2 className="font-semibold">Trợ lý AI</h2>
+            <span role="status" className={`rounded-full px-2.5 py-1 text-xs font-semibold ${assistantEnabled ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400" : "bg-muted text-muted-foreground"}`}>
+              {savingAssistant ? "Đang lưu…" : statusError ? "Chưa rõ trạng thái" : assistantEnabled === null ? "Đang kiểm tra…" : assistantEnabled ? "Đang bật" : "Đã tắt"}
+            </span>
+          </div>
+          <p className="text-sm text-muted-foreground">
+            {statusError ? "Không đọc được trạng thái. Hãy tải lại trước khi thay đổi." : assistantEnabled === null ? "Đang kiểm tra trạng thái trên máy chủ." : assistantEnabled
+              ? "Chat trên web, ứng dụng và câu hỏi thử tại đây có thể phát sinh phí OpenAI."
+              : "Đã chặn câu hỏi mới trên web, ứng dụng và trang này. Người dùng vẫn xem được lịch sử."}
+          </p>
+          <p className="text-xs text-muted-foreground">Khi tắt, yêu cầu đã gửi tới OpenAI vẫn có thể tính phí. Định giá và lập chỉ mục tài liệu vẫn hoạt động.</p>
+        </div>
+        {statusError ? (
+          <button type="button" onClick={loadAssistant} className="shrink-0 rounded-lg border px-4 py-2 text-sm">Thử lại</button>
+        ) : (
+          <button type="button" role="switch" aria-label="Trợ lý AI" aria-checked={assistantEnabled === true}
+            disabled={assistantEnabled === null || savingAssistant} onClick={toggleAssistant}
+            className="inline-flex shrink-0 items-center gap-3 rounded-lg border px-4 py-2.5 text-sm font-semibold hover:bg-muted disabled:opacity-50">
+            {assistantEnabled === null ? "Đang kiểm tra…" : assistantEnabled ? "Tắt trợ lý AI" : "Bật trợ lý AI"}
+            <span className={`flex h-6 w-11 items-center rounded-full p-1 ${assistantEnabled ? "bg-primary" : "bg-muted-foreground"}`}>
+              <span className={`h-4 w-4 rounded-full bg-white transition-transform ${assistantEnabled ? "translate-x-5" : ""}`} />
+            </span>
+          </button>
+        )}
+      </section>
 
       {/* Prominent alert if worker is offline */}
       {workerHealth?.status === "OFFLINE" && (
@@ -782,6 +862,7 @@ export default function KnowledgeManagementPage() {
         </div>
         <PolicyNotice tone="neutral" title="Thử nghiệm hỏi đáp AI" summary="Thử đặt câu hỏi để kiểm tra câu trả lời và trích dẫn của AI." text="Thử đặt câu hỏi như một người dùng hoặc quản trị viên để kiểm tra câu trả lời, độ chính xác của tài liệu và các trích dẫn được sinh ra." className="mt-2" />
 
+        {assistantEnabled === false && <p className="mt-3 text-sm font-medium">Bật trợ lý AI ở đầu trang để thử câu hỏi.</p>}
         <form onSubmit={handleRunTest} className="mt-4 flex flex-wrap gap-2.5">
           <input
             value={testQuery}
@@ -800,7 +881,7 @@ export default function KnowledgeManagementPage() {
           </select>
           <button
             type="submit"
-            disabled={testing || !testQuery.trim()}
+            disabled={!assistantEnabled || savingAssistant || testing || !testQuery.trim()}
             className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-40"
           >
             {testing ? (

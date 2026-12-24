@@ -18,6 +18,16 @@ const base = "/api/v1/admin/ai/knowledge";
 type JobEnqueueResult = { job_id: string; status: string };
 
 export const adminKnowledgeService = {
+  async assistantStatus(): Promise<boolean> {
+    const response = await axiosClient.get<ApiResponse<{ enabled: boolean }>>(`${base}/assistant`, { timeout: 10000 });
+    return response.data.result.enabled;
+  },
+
+  async setAssistantEnabled(enabled: boolean): Promise<boolean> {
+    const response = await axiosClient.put<ApiResponse<{ enabled: boolean }>>(`${base}/assistant`, { enabled }, { timeout: 10000 });
+    return response.data.result.enabled;
+  },
+
   async list(offset = 0, limit = 20): Promise<KnowledgeList> {
     const response = await axiosClient.get<ApiResponse<KnowledgeList>>(`${base}/documents`, {
       timeout: 15000,
